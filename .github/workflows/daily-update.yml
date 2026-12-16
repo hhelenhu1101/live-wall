@@ -1,0 +1,71 @@
+# Level 10 · Deploy & Auto-update
+# Every morning GitHub's free runner downloads the open data, rebuilds site/data/wall.json,
+# saves it to the repo, and publishes the site/ folder on GitHub Pages.
+# No API keys and no AI calls. Raw downloads stay on the runner and are thrown away.
+name: Daily update
+
+on:
+  schedule:
+    - cron: "30 11 * * *"   # every day 11:30 UTC = 6:30 New York, before the US market opens
+  workflow_dispatch:         # adds a "Run workflow" button, to run it by hand
+  push:
+    branches: [main]
+    paths: ["site/**"]       # page design changed: publish it again (no new download)
+
+concurrency:                 # never run two updates at the same time
+  group: daily-update
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write        # allowed to commit the new wall.json
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: "1 · Count trials, papers and NIH projects per topic"
+        run: python scripts/fetch_counts.py
+      - name: "2 · Who leads each topic's trials"
+        run: python scripts/fetch_sponsors.py
+      - name: "3 · Newest trials (ticker + Watchlist)"
+        run: python scripts/fetch_latest.py
+      - name: "4 · Preprints (medRxiv)"
+        run: python scripts/fetch_preprints.py
+      - name: "5 · Build the page data"
+        run: python scripts/build_site_data.py site/data/wall.json
+      - name: "6 · Save the new data to the repo"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/wall.json
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git commit -m "data: daily update $(date -u +%F)"
+          git push
+
+  publish:
+    needs: update-data
+    # run after a successful update, or on its own when only the page design changed
+    if: ${{ !cancelled() && (needs.update-data.result == 'success' || needs.update-data.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main          # take the commit the update job just pushed
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
