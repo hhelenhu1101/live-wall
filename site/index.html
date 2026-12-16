@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pharma MedTech AI live wall</title>
+<meta name="claude:search" content="A dark, stock-exchange style live wall that tracks the frontier of pharma, medtech and AI. A scrolling ticker shows new clinical trials from big companies, a gainers board ranks 19 research topics by growth versus the overall market, and panels show who is producing results, a watchlist of three topics, a company board and project status. English labels with Chinese subtitles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06080b;--panel:#0d1116;--panel2:#10161d;--line:#1d2530;--ink:#eef2f6;--mute:#93a0ad;--up:#ff4d4f;--down:#19c37d;--live:#38c6ff;
+  --sans:Inter,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.5 var(--sans);overflow-x:clip}
+a{color:var(--live)}
+.wrap{max-width:1480px;margin:0 auto;padding:0 max(2vw,16px)}
+.zh{display:block;color:var(--mute);font-size:13px;font-weight:400;letter-spacing:0}
+.zhi{color:var(--mute);font-size:13px;font-weight:400;margin-left:6px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--mute)}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid var(--line)}
+.brand{font-size:clamp(24px,3vw,36px);font-weight:700;line-height:1.05;letter-spacing:-.01em}
+.brand b{color:var(--up)}
+.clock{text-align:right}
+.clock .t{font-family:var(--mono);font-size:26px;font-weight:600}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;margin-left:6px}
+.chip.open{border-color:var(--up);color:var(--up)}
+.ticker{display:flex;border-block:1px solid var(--line);background:#030405;overflow:hidden}
+.ticker .lab{flex:none;background:var(--up);color:#fff;font-weight:700;font-size:13px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.ticker .lab span{font-weight:400;opacity:.9}
+.tv{flex:1;overflow:hidden;position:relative}
+.track{display:inline-flex;white-space:nowrap;align-items:center;height:100%;padding:10px 0;font-family:var(--mono);font-size:14px}
+.tk{padding-right:36px}.tk .d{color:var(--mute);margin-right:8px}.tk .c{color:var(--ink);font-weight:600;margin-right:8px}.tk .p{color:var(--live);margin-right:8px}.tk .tg{color:var(--up);margin-left:8px}.tk .r{color:var(--mute)}
+.tk a{color:inherit;text-decoration:none}.tk a:hover{text-decoration:underline}
+@media (prefers-reduced-motion:no-preference){.track.run{animation:scroll linear infinite}.tv:hover .track{animation-play-state:paused}.flash{animation:flash 1.2s ease-out}.in{animation:in .5s ease-out}}
+@media (prefers-reduced-motion:reduce){.tv{overflow-x:auto}}
+@keyframes scroll{to{transform:translateX(-50%)}}
+@keyframes flash{from{background:rgba(56,198,255,.25)}to{background:transparent}}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+.hero{padding:20px 0 6px}
+.hero h1{font-size:clamp(26px,3vw,40px);line-height:1.08;margin:0 0 14px;font-weight:700;letter-spacing:-.015em;max-width:1100px}
+.hero h1 .zh{font-size:15px;margin-top:8px;line-height:1.5}
+.idx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.idx>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+.idx .k{font-size:13px;color:var(--mute);line-height:1.3}
+.idx .k b{color:var(--ink);font-weight:600;display:block;font-size:14px}
+.idx .v{font-family:var(--mono);font-size:24px;font-weight:600;grid-row:span 2}
+.levels{display:flex;flex-wrap:wrap;gap:6px;padding:14px 0 4px}
+.lv{font-size:13px;padding:4px 10px;border-radius:6px;border:1px dashed var(--line);color:var(--mute);white-space:nowrap}
+.lv.live{border:1px solid var(--live);color:var(--live)}
+.legend{font-size:13px;color:var(--mute);padding-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;padding-bottom:18px}
+.card{grid-column:span 4;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative}
+.card.w8{grid-column:span 8}.card.w12{grid-column:1/-1}.card.w6{grid-column:span 6}
+.card.sample{border-style:dashed}
+@media(max-width:1100px){.card,.card.w8,.card.w6{grid-column:1/-1}}
+.ch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
+.ch h2{font-size:20px;line-height:1.2;margin:0;font-weight:700}
+.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:12px;padding:2px 8px;border-radius:4px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag.live{background:var(--live);border-color:var(--live);color:#00131c;font-weight:700}
+.tag.smp{color:var(--ink);border-color:var(--mute)}
+.note{font-size:13px;color:var(--mute);line-height:1.5;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px;flex-wrap:wrap}
+.seg button{background:none;border:0;color:var(--mute);font:500 14px var(--sans);padding:0 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--line);color:var(--ink)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--live);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;font-size:12px;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom;line-height:1.25}
+th small{display:block;font-size:11px}
+td{padding:7px 8px;border-bottom:1px solid #141a22;vertical-align:middle}
+td.n,th.n{text-align:right;font-family:var(--mono);white-space:nowrap}
+tr.focus td{background:rgba(56,198,255,.07)}
+tr.pick{cursor:pointer}tr.pick:hover td{background:rgba(255,255,255,.03)}
+tr.watch td:first-child{box-shadow:inset 3px 0 var(--live)}
+.tp{min-width:190px}.tp b{font-weight:600}.tp .zh{font-size:12px}
+.star{color:var(--live);margin-right:4px}
+.bar{display:inline-block;height:8px;border-radius:2px;vertical-align:middle;margin-right:8px}
+svg.spark{width:90px;height:24px;vertical-align:middle}
+.orgs{list-style:none;margin:0;padding:0}
+.orgs li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #141a22;font-size:14px}
+.orgs .ty{display:block;font-size:12px;color:var(--mute)}
+.split{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--line);margin:6px 0}
+.split i{display:block}
+select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:16px var(--sans);min-height:44px;padding:0 10px;width:100%;margin-bottom:10px}
+.watch3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:1100px){.watch3{grid-template-columns:minmax(0,1fr)}}
+.wt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.wt h3{margin:0;font-size:18px;line-height:1.2}
+.big{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
+.big div{font-size:12px;color:var(--mute);line-height:1.3}
+.big b{display:block;font-family:var(--mono);font-size:26px;color:var(--ink);font-weight:600}
+.cols{display:flex;align-items:flex-end;gap:6px;height:110px;margin:6px 0 4px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-family:var(--mono);font-size:11px;color:var(--mute)}
+.cols i{display:block;width:100%;background:#2a3542;border-radius:3px 3px 0 0}
+.cols div.cur i{background:var(--live)}
+.cols span.v{color:var(--ink);margin-bottom:2px}
+h4{font-size:13px;color:var(--mute);font-weight:500;margin:14px 0 4px}
+.items{list-style:none;margin:0;padding:0}
+.items li{padding:6px 0;border-bottom:1px solid #141a22;font-size:14px;line-height:1.35}
+.items .m{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.items a{color:var(--ink);text-decoration:none}.items a:hover{text-decoration:underline}
+.qa{list-style:none;margin:0;padding:0;max-height:300px;overflow:hidden}
+.qa li{padding:8px 0;border-bottom:1px solid #141a22}
+.qa .r1{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:14px}
+.qa .rt{font-family:var(--mono);font-size:12px;color:var(--live);white-space:nowrap}
+.qa .r2{font-size:13px;color:var(--mute);margin-top:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.tiles div{border:1px solid var(--line);border-radius:8px;padding:10px}
+.tiles .k{font-size:12px;color:var(--mute)}.tiles .v{font-family:var(--mono);font-size:22px;margin-top:2px}
+.kv{list-style:none;margin:0;padding:0}.kv li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #141a22;font-size:14px}.kv .k{color:var(--mute)}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:14px;color:var(--mute)}
+footer details{margin-bottom:10px}footer summary{cursor:pointer;color:var(--ink);min-height:32px}
+footer li{margin:4px 0}
+.err{color:var(--up)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.n{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="brand">Pharma · MedTech · AI <b>Live Wall</b></div>
+      <span class="zh">医药 · 器械 · AI 实时大屏 — AI research analyst portfolio project（AI投研数据分析师作品集）</span>
+    </div>
+    <div class="clock">
+      <div class="zh">New York time 纽约时间</div>
+      <div class="t" id="clock">--:--:--</div>
+      <span class="chip" id="mkt">US market</span><span class="chip" id="asof">Data as of —</span>
+    </div>
+  </header>
+</div>
+
+<div class="ticker" aria-label="New clinical trials">
+  <div class="lab">NEW TRIALS<span>新登记试验</span></div>
+  <div class="tv"><div class="track" id="track">Loading…</div></div>
+</div>
+
+<div class="wrap">
+  <section class="hero">
+    <h1 id="headline">Loading the frontier…<span class="zh">正在加载</span></h1>
+    <div class="zh" style="margin-bottom:6px">The market: every record in each source, last 12 months vs the 12 months before. 大盘：各数据源整体增长（近12个月 vs 再往前12个月），用来给每个主题"扣掉大盘"。</div>
+    <div class="idx" id="idx"></div>
+  </section>
+
+  <div class="levels" aria-label="Project levels">
+    <span class="lv">0 Setup</span><span class="lv">1 Ingestion</span><span class="lv">2 Data Foundation</span><span class="lv">3 Baseline Text-to-SQL</span>
+    <span class="lv">4 Evaluation</span><span class="lv">5 Semantic Layer</span><span class="lv">6 Metric Cards</span><span class="lv">7 RAG</span>
+    <span class="lv">8 MCP & Agent</span><span class="lv">9 Observability</span><span class="lv">10 Deploy & Auto-update</span><span class="lv">11 Packaging</span>
+    <span class="lv live">Intelligence Base — live</span>
+  </div>
+  <div class="legend">Solid blue = LIVE public data. Dashed = sample, replaced with real data when that level is done. Red = up, green = down (A-share convention), always with ▲▼. <span class="star">★</span> = our watch topics.<span class="zh">蓝色实线 = 真实公开数据；虚线 = 示例，做到对应关卡换真数。红涨绿跌，带 ▲▼。★ = 我们的 Watch topics。</span></div>
+
+  <div class="grid">
+    <section class="card w12" id="radar">
+      <div class="ch"><h2>Frontier Radar<span class="zh">前沿雷达 · 涨幅榜：19 个主题，谁跑赢大盘</span></h2><div class="tags"><span class="tag live">LIVE</span><span class="tag">Intelligence Base</span></div></div>
+      <div class="seg" role="group" aria-label="Sort">
+        <button id="s-heat" aria-pressed="true" data-k="heat">Heat 热度</button>
+        <button id="s-trials" aria-pressed="false" data-k="trials">Size 规模</button>
+        <button id="s-papers" aria-pressed="false" data-k="papers_yoy">Papers growth 论文增速</button>
+      </div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>#</th><th>Topic<small>主题</small></th><th class="n">Heat vs market<small>综合热度 vs 大盘</small></th><th>Trials by year<small>每年试验趋势</small></th><th class="n">New trials · 12 mo<small>近12个月新试验</small></th><th class="n">Trials YoY<small>试验同比</small></th><th class="n">Papers YoY<small>论文同比</small></th><th class="n">Preprints 30d<small>预印本</small></th><th class="n">NIH vs market<small>NIH</small></th><th class="n">Company-led<small>企业主办</small></th></tr></thead>
+        <tbody id="rows"><tr><td colspan="10">Loading…</td></tr></tbody>
+      </table></div>
+      <div class="note">YoY = the last 12 months compared with the 12 months before (a rolling window, refreshed every day). "vs market" divides a topic's growth by the growth of the whole source, so a source that grew for everyone doesn't make every topic look hot. Keyword counts, so expect some noise. Click a row to see who is behind it.<span class="zh">同比 = 近12个月 vs 再往前12个月（滚动窗口，每天更新）。"vs 大盘" = 主题增长 ÷ 整个数据源增长。按关键词统计，有误差。点一行看看是谁在做。</span></div>
+    </section>
+
+
+    <section class="card w12" id="watchlist">
+      <div class="ch"><h2>Watchlist<span class="zh">我们盯的三个主题：医药、AI、器械各一个</span></h2><div class="tags"><span class="tag live">LIVE</span><span class="tag">Weekly Briefing</span></div></div>
+      <div class="watch3" id="w3">Loading…</div>
+    </section>
+
+    <section class="card" id="who">
+      <div class="ch"><h2>Who's producing<span class="zh">谁在产出：公司、大学、医院、研究所</span></h2><div class="tags"><span class="tag live">LIVE</span><span class="tag">Entity resolution</span></div></div>
+      <label for="pick" class="zh" style="margin-bottom:4px">Topic 主题 (rotates every 8 s until you pick one 每 8 秒轮播)</label>
+      <select id="pick"></select>
+      <div id="whobox">Loading…</div>
+    </section>
+    <section class="card w8 sample" id="companies">
+      <div class="ch"><h2>Company Board<span class="zh">公司行情板：最近财年营收（本币，十亿）</span></h2><div class="tags"><span class="tag smp">SAMPLE</span><span class="tag">Levels 1–2</span></div></div>
+      <div class="seg" role="group" aria-label="Sector">
+        <button id="c-all" aria-pressed="true" data-s="">All 全部</button><button id="c-ph" aria-pressed="false" data-s="Pharma">Pharma 医药</button><button id="c-md" aria-pressed="false" data-s="MedTech">MedTech 器械</button><button id="c-ai" aria-pressed="false" data-s="AI">AI</button>
+      </div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Ticker</th><th>Company<small>公司</small></th><th>Filing<small>财报</small></th><th>Currency<small>币种</small></th><th>FY ends<small>财年止</small></th><th class="n">Revenue<small>营收</small></th><th class="n">YoY<small>同比</small></th></tr></thead>
+        <tbody id="crows"></tbody>
+      </table></div>
+      <div class="note">Sample: revenues are Claude's approximate figures from memory, not checked against filings. Levels 1–2 replace them with SEC XBRL data, and Level 4 uses them as a test: is the model's memory right? Fiscal years differ (NVIDIA ends in January, Microsoft in June, Medtronic in April). OpenAI and Anthropic are private, with no SEC filings.<span class="zh">示例：营收是凭记忆的近似值。第1–2关换成 SEC 真数，第4关拿来考"模型记忆对不对"。财年截止月不同是要对齐的坑。OpenAI、Anthropic 没上市，没有 SEC 财报。</span></div>
+    </section>
+
+    <section class="card w6 sample" id="qa">
+      <div class="ch"><h2>Live Q&A<span class="zh">实时问答流：每题走哪条路</span></h2><div class="tags"><span class="tag smp">SAMPLE</span><span class="tag">Levels 3·6·8</span></div></div>
+      <ul class="qa" id="qalist"></ul>
+    </section>
+
+    <section class="card w6 sample" id="eval">
+      <div class="ch"><h2>Evaluation<span class="zh">考试成绩板：每加一层能力，分数怎么变</span></h2><div class="tags"><span class="tag smp">SAMPLE</span><span class="tag">Levels 4·6</span></div></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Version<small>版本</small></th><th class="n">Consistent<small>一致率</small></th><th class="n">Definition pass<small>口径通过</small></th><th class="n">Value correct<small>数值正确</small></th></tr></thead>
+        <tbody id="erows"></tbody>
+      </table></div>
+      <div class="note">Three scores on purpose: consistent answers are not the same as correct numbers.<span class="zh">故意分开算：一致率高不代表数对。</span></div>
+    </section>
+
+    <section class="card w6 sample" id="ops">
+      <div class="ch"><h2>Observability<span class="zh">系统体征：耗时、token、成本</span></h2><div class="tags"><span class="tag smp">SAMPLE</span><span class="tag">Level 9</span></div></div>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section class="card w6 sample" id="deploy">
+      <div class="ch"><h2>Deploy & Auto-update<span class="zh">发布与自动更新：交易时间不发布，随时能回滚</span></h2><div class="tags"><span class="tag smp">SAMPLE</span><span class="tag">Level 10</span></div></div>
+      <ul class="kv"><li><span class="k">Release lock (live, US market hours)<span class="zh">发布锁（按美股交易时间，实时）</span></span><span id="lock">—</span></li></ul>
+      <ul class="kv" id="kv"></ul>
+    </section>
+  </div>
+</div>
+
+<footer><div class="wrap">
+  <details>
+    <summary>Method and sources 方法和数据来源</summary>
+    <ul>
+      <li>All data comes from free, public, no-registration APIs: ClinicalTrials.gov v2 (trials), PubMed E-utilities (papers), NIH RePORTER (US research funding), medRxiv (preprints; bioRxiv can be switched on). 全部来自免费、免注册的官方公开接口。</li>
+      <li>Heat = weighted geometric mean of four signals, each divided by its market: trials 1, papers 1, preprints 0.5, NIH projects 0.5; small counts are smoothed. 热度 = 四个信号各除以大盘后的加权几何平均。</li>
+      <li>Trap 1: MASH was called NASH before 2023. Searching only the new name shows a fake boom, so both names are counted. 坑1：MASH 以前叫 NASH，只搜新名字会看到假暴涨。</li>
+      <li>Trap 2: one company has many names in the data (Janssen and Biosense Webster belong to Johnson &amp; Johnson). The ticker merges them into the parent: entity resolution. 坑2：同一家公司有很多名字，滚动条已合并到母公司。</li>
+      <li>Trap 3: keyword counts miss new drug codes (such as elecoglipron, an oral GLP-1). The full version needs a drug alias table. 坑3：关键词抓不到新药代号，正式版要药物别名表。</li>
+      <li>Sample panels are marked SAMPLE; their numbers are illustrations. 标 SAMPLE 的面板是示例数据。</li>
+      <li>Updates itself every morning: a free GitHub Actions job downloads the data, rebuilds this page and publishes it on GitHub Pages. No AI and no API keys. 每天早上 GitHub Actions 自动下载、重建、发布，不用 AI，不要 key。</li>
+    </ul>
+  </details>
+  <div id="built">—</div>
+</div></footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = v => v == null ? '—' : Number(v).toLocaleString('en-US');
+const pct = v => v == null ? '—' : (v > 0 ? '▲ +' : v < 0 ? '▼ ' : '') + v + '%';
+const cls = v => v == null || v === 0 ? 'flat' : v > 0 ? 'up' : 'down';
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const safeUrl = u => /^https:\/\//.test(u || '') ? u : null;
+const link = (u, text) => safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text);
+
+/* Sample data: written by Claude to show what later levels will produce. Revenues are approximate, from memory. */
+const COMPANIES = [
+ ['LLY','Eli Lilly','礼来','Pharma','10-K','USD','Dec','FY2024',45.0,32],['NVO','Novo Nordisk','诺和诺德','Pharma','20-F (IFRS)','DKK','Dec','FY2024',290.4,25],
+ ['JNJ','Johnson & Johnson','强生','Pharma','10-K','USD','Dec','FY2024',88.8,4],['MRK','Merck & Co.','默沙东','Pharma','10-K','USD','Dec','FY2024',64.2,7],
+ ['PFE','Pfizer','辉瑞','Pharma','10-K','USD','Dec','FY2024',63.6,9],['AZN','AstraZeneca','阿斯利康','Pharma','20-F (IFRS)','USD','Dec','FY2024',54.1,18],
+ ['NVS','Novartis','诺华','Pharma','20-F (IFRS)','USD','Dec','FY2024',50.3,8],['MDT','Medtronic','美敦力','MedTech','10-K','USD','Apr','FY2025',33.5,4],
+ ['ABT','Abbott','雅培','MedTech','10-K','USD','Dec','FY2024',42.0,5],['SYK','Stryker','史赛克','MedTech','10-K','USD','Dec','FY2024',22.6,10],
+ ['BSX','Boston Scientific','波士顿科学','MedTech','10-K','USD','Dec','FY2024',16.7,18],['ISRG','Intuitive Surgical','直觉外科','MedTech','10-K','USD','Dec','FY2024',8.4,17],
+ ['NVDA','NVIDIA','英伟达','AI','10-K','USD','Jan','FY2025',130.5,114],['MSFT','Microsoft','微软','AI','10-K','USD','Jun','FY2025',281.7,15],
+ ['GOOGL','Alphabet','谷歌母公司','AI','10-K','USD','Dec','FY2024',350.0,14],['META','Meta','Meta','AI','10-K','USD','Dec','FY2024',164.5,22],
+ ['AMZN','Amazon','亚马逊','AI','10-K','USD','Dec','FY2024',638.0,11],['AVGO','Broadcom','博通','AI','10-K','USD','Nov','FY2024',51.6,44],
+ ['PLTR','Palantir','Palantir','AI','10-K','USD','Dec','FY2024',2.9,29],['TEM','Tempus AI','Tempus AI（AI×医疗）','AI','10-K','USD','Dec','FY2024',0.7,30]];
+const QA = [
+ ['How much revenue did J&J report for 2023?','强生2023年营收多少？','Semantic layer','ok','1.8','Restated after the Kenvue spin-off 用拆分后重报值'],
+ ['Compare Lilly and Novo revenue growth, last 3 years','礼来和诺和诺德近三年营收增速对比','MCP','ok','2.4','DKK converted to USD 丹麦克朗换美元'],
+ ['How did Pfizer explain the COVID revenue drop?','辉瑞年报怎么解释新冠收入下滑？','RAG','ok','6.9','Cites 10-K Item 7, MD&A 引用年报第7项'],
+ ['What was Medtronic\'s R&D last year?','美敦力去年研发费用？','Clarify','ask','0.9','Calendar year or Medtronic\'s April fiscal year? 先问清是哪种"去年"'],
+ ['NVIDIA revenue in FY2025?','英伟达 FY2025 营收？','MCP','ok','1.6','FY2025 ended January 2025 财年截至2025年1月'],
+ ['Which company registered the most GLP-1 trials this year?','今年 GLP-1 新登记试验最多的公司？','Intelligence','ok','3.2','ClinicalTrials.gov, merged to parent companies 按母公司合并'],
+ ['Does Lilly\'s R&D include acquired IPR&D?','礼来研发费用含不含 acquired IPR&D？','Metric card','ok','1.1','No, it is a separate line 不含，单独一行'],
+ ['Novo Nordisk Q4 revenue?','诺和诺德第四季度营收？','Semantic layer','ok','2.0','Q4 = full year minus first nine months 全年减前三季度'],
+ ['Microsoft vs Alphabet AI capex — who spends more?','微软和谷歌谁的 AI 资本开支更高？','RAG + MCP','fail','11.4','Fiscal years not aligned yet 财年没对齐，待修'],
+ ['How does Tempus AI make money?','Tempus AI 主要靠什么赚钱？','RAG','ok','5.7','Cites 10-K Item 1, Business 引用年报第1项']];
+const EVAL = [['Baseline: knowledge-based Text-to-SQL','基线：知识取数',52,48,41],['+ Auto semantic layer','+ 自动语义层',71,66,58],['+ Metric cards / disambiguation / clarify','+ 指标卡 / 易混 / 反问',83,80,76]];
+const OPS = [['Latency p50 耗时','2.1 s'],['Latency p95','9.8 s'],['Tokens / question','3,400'],['Cost / question 成本','$0.004'],['Questions today 今日提问','128'],['Error rate 出错率','2.3%']];
+const KV = [['Last incremental ingest 最近增量采集','Today 06:00 ET'],['New SEC filings found 新发现文件','3 (8-K ×2, 10-Q ×1)'],['Definitions to confirm 待确认口径','2'],['Regression test 回归考试','118 / 120 passed'],['Current version 当前版本','v0.3.1 (rollback to v0.3.0)']];
+
+/* clock, market status, release lock */
+const et = () => { const p = {}; new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour12:false,weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date()).forEach(x => p[x.type] = x.value);
+  const h = +p.hour % 24, m = h * 60 + +p.minute; return { t: `${String(h).padStart(2,'0')}:${p.minute}:${p.second}`, open: !['Sat','Sun'].includes(p.weekday) && m >= 570 && m < 960 }; };
+const tick = () => { const s = et(); $('#clock').textContent = s.t; const k = $('#mkt'); k.textContent = s.open ? 'US market open 交易中' : 'US market closed 休市'; k.classList.toggle('open', s.open);
+  const l = $('#lock'); l.textContent = s.open ? 'Locked 锁定' : 'Open to release 可发布'; l.className = s.open ? 'up' : 'down'; };
+tick(); setInterval(tick, 1000);
+
+/* sample panels */
+let sector = '';
+const drawCompanies = () => { $('#crows').innerHTML = COMPANIES.filter(c => !sector || c[3] === sector).map(c =>
+  `<tr><td class="num">${c[0]}</td><td class="tp"><b>${esc(c[1])}</b><span class="zh">${esc(c[2])} · ${c[3]} · ${c[7]}</span></td><td>${c[4]}</td><td>${c[5]}</td><td>${c[6]}</td><td class="n">${c[8].toFixed(1)}</td><td class="n ${cls(c[9])}">${pct(c[9])}</td></tr>`).join(''); };
+document.querySelectorAll('#companies [data-s]').forEach(b => b.addEventListener('click', () => { sector = b.dataset.s; document.querySelectorAll('#companies [data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); drawCompanies(); }));
+drawCompanies();
+setInterval(() => { if (reduce()) return; const c = document.querySelectorAll('#crows td.n'); if (!c.length) return; const td = c[Math.floor(Math.random() * c.length)]; td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash'); }, 1400);
+let qn = 3;
+const drawQA = () => { const n = reduce() ? QA.length : Math.min(qn, 6); const list = []; for (let i = 0; i < n; i++) list.push(QA[((reduce() ? QA.length - 1 : qn) - i + QA.length * 50) % QA.length]);
+  $('#qalist').innerHTML = list.map((q, i) => `<li class="${i === 0 && !reduce() ? 'in' : ''}"><div class="r1"><span>${esc(q[0])}<span class="zh">${esc(q[1])}</span></span><span class="rt">${esc(q[2])} · ${q[4]}s</span></div><div class="r2"><span class="${q[3] === 'ok' ? 'down' : q[3] === 'fail' ? 'up' : 'flat'}">${q[3] === 'ok' ? '✓ correct' : q[3] === 'fail' ? '✗ to fix' : '? clarify first'}</span> · ${esc(q[5])}</div></li>`).join(''); };
+drawQA(); setInterval(() => { if (reduce()) return; qn++; drawQA(); }, 3500);
+$('#erows').innerHTML = EVAL.map(e => `<tr><td>${esc(e[0])}<span class="zh">${esc(e[1])}</span></td>${[2,3,4].map(i => `<td class="n"><span class="bar" style="width:${e[i] * .5}px;background:${i === 4 ? 'var(--live)' : '#2a3542'}"></span>${e[i]}%</td>`).join('')}</tr>`).join('');
+$('#tiles').innerHTML = OPS.map(o => `<div><div class="k">${esc(o[0])}</div><div class="v">${esc(o[1])}</div></div>`).join('');
+$('#kv').innerHTML = KV.map(k => `<li><span class="k">${esc(k[0])}</span><span>${esc(k[1])}</span></li>`).join('');
+
+/* live data */
+const spark = s => { const w = 90, h = 24, mx = Math.max(...s, 1); const pts = s.map((v, i) => `${(i * (w - 4) / (s.length - 1) + 2).toFixed(1)},${(h - 2 - (v / mx) * (h - 4)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="Trials per year ${D.labels.series_years[0]} to ${D.labels.series_years[s.length - 1]}: ${s.join(', ')}"><polyline points="${pts}" fill="none" stroke="var(--live)" stroke-width="2"/></svg>`; };
+let D, sortKey = 'heat', topic = null, pinned = false, focusI = 0;
+const drawRadar = () => { const mx = Math.max(...D.radar.map(r => Math.abs(r.heat)), 1);
+  const rows = D.radar.slice().sort((a, b) => (b[sortKey] ?? -1e9) - (a[sortKey] ?? -1e9));
+  $('#rows').innerHTML = rows.map(r => `<tr class="pick${r.watch ? ' watch' : ''}" data-k="${esc(r.key)}" tabindex="0"><td class="num">${r.rank}</td>
+    <td class="tp">${r.watch ? '<span class="star" aria-label="watch topic">★</span>' : ''}<b>${esc(r.en)}</b><span class="zh">${esc(r.zh)}</span></td>
+    <td class="n ${cls(r.heat)}"><span class="bar" style="width:${Math.max(2, Math.round(70 * Math.abs(r.heat) / mx))}px;background:var(--${r.heat >= 0 ? 'up' : 'down'})"></span>${pct(r.heat)}</td>
+    <td>${spark(r.trials_series)}</td><td class="n">${fmt(r.trials)}</td><td class="n ${cls(r.trials_yoy)}">${pct(r.trials_yoy)}</td><td class="n ${cls(r.papers_yoy)}">${pct(r.papers_yoy)}</td>
+    <td class="n">${fmt(r.preprints)}</td><td class="n ${cls(r.nih_vs)}">${pct(r.nih_vs)}</td><td class="n">${r.industry_share == null ? '—' : r.industry_share + '%'}</td></tr>`).join(''); };
+const drawWho = () => { const r = D.radar.find(x => x.key === topic); const p = D.producers[topic] || {};
+  const list = (arr, typed) => `<ul class="orgs">${(arr || []).map((o, i) => `<li class="in"><span>${i + 1}. ${esc(o.org)}${typed ? `<span class="ty">${esc(o.type)} ${esc(o.type_zh)}</span>` : ''}</span><span class="num">${o.n}</span></li>`).join('')}</ul>`;
+  $('#whobox').innerHTML = `<div class="note" style="margin:0">Of the last 12 months' new trials, <b>${r.industry_share}%</b> are led by companies; the rest by universities, hospitals, institutes and governments.<span class="zh">近12个月新登记试验里，企业主办占 ${r.industry_share}%，其余来自大学、医院、研究所和政府。</span></div>
+    <div class="split" aria-hidden="true"><i style="width:${r.industry_share}%;background:var(--up)"></i><i style="width:${100 - r.industry_share}%;background:var(--live)"></i></div>
+    <div class="zh">red = companies 企业 · blue = universities, hospitals, governments 学术与政府</div>
+    <h4>Lead sponsors, last 12 months 近12个月试验主办方</h4>${list(p.trials, true)}
+    ${p.preprints && p.preprints.length ? `<h4>Preprint authors' institutions, last 30 days 近30天预印本通讯作者机构</h4>${list(p.preprints, false)}` : ''}`; };
+const drawWatch = () => { $('#w3').innerHTML = D.watch.map(k => { const r = D.radar.find(x => x.key === k), w = D.watchlist[k]; const s = r.trials_series, mx = Math.max(...s, 1), yrs = D.labels.series_years;
+  return `<div class="wt"><h3><span class="star">★</span>${esc(r.en)}<span class="zh">${esc(r.zh)} · rank #${r.rank} 排名第${r.rank}</span></h3>
+    <div class="big"><div>New trials · 12 mo<b>${fmt(r.trials)}</b>近12个月新试验</div><div>Trials YoY<b class="${cls(r.trials_yoy)}">${pct(r.trials_yoy)}</b>同比</div><div>Heat<b class="${cls(r.heat)}">${pct(r.heat)}</b>热度</div></div>
+    <div class="cols" role="img" aria-label="New trials per year: ${s.join(', ')}">${s.map((v, i) => `<div class="${i === s.length - 1 ? 'cur' : ''}"><span class="v">${fmt(v)}</span><i style="height:${Math.max(2, v / mx * 80)}%"></i>${yrs[i]}</div>`).join('')}</div>
+    <div class="zh">New trials registered per year; ${esc(D.labels.series_note_en)} 每年新登记试验数（${esc(D.labels.series_note_zh)}）</div>
+    <h4>Newest trials, last 30 days (${fmt(w.new_trials_30d)}) 近30天最新试验</h4>
+    <ul class="items">${w.latest_trials.slice(0, 4).map(t => `<li>${link(t.url, t.title)}<span class="m">${esc(t.date)} · ${esc(t.org)}${t.phase ? ' · ' + esc(t.phase) : ''}${t.country ? ' · ' + esc(t.country) : ''}</span></li>`).join('')}</ul>
+    ${w.latest_preprints && w.latest_preprints.length ? `<h4>Newest preprints 最新预印本</h4><ul class="items">${w.latest_preprints.slice(0, 4).map(t => `<li>${link(t.url, t.title)}<span class="m">${esc(t.date)} · ${esc(t.org || 'institution not listed')} · ${esc(t.server)}</span></li>`).join('')}</ul>` : ''}</div>`; }).join(''); };
+const drawTicker = () => { const one = D.feed.slice(0, 60).map(f => `<span class="tk"><span class="d">${esc(f.date.slice(5))}</span><span class="c">${esc(f.company)}</span>${f.raw ? `<span class="r">(${esc(f.raw)}) </span>` : ''}${f.phase ? `<span class="p">${esc(f.phase)}</span>` : ''}${link(f.url, f.title)}${f.tag ? `<span class="tg">#${esc(f.tag)}</span>` : ''}</span>`).join('');
+  const t = $('#track'); t.innerHTML = one + `<span aria-hidden="true">${one}</span>`; t.classList.add('run'); t.style.animationDuration = Math.max(90, Math.round(t.scrollWidth / 2 / 55)) + 's'; };
+const drawTop = () => { const a = D.radar[0], b = D.radar[1], g = D.radar.find(x => x.key === 'incretin');
+  $('#headline').innerHTML = `${esc(a.en)} lead the frontier, beating the market by ${a.heat}%<span class="zh">现在最热：${esc(a.zh)}（综合热度跑赢大盘 ${a.heat}%）；第二：${esc(b.zh)}；规模最大：${esc(g.zh)}，近12个月新登记 ${fmt(g.trials)} 个试验。</span>`;
+  $('#idx').innerHTML = D.market.map(m => `<div><div class="k"><b>${esc(m.en)}</b>${esc(m.zh)}</div><div class="v ${cls(m.chg)}">${pct(m.chg)}</div><div class="k">${fmt(m.now)} · ${esc(m.window)}</div></div>`).join('');
+  $('#asof').textContent = `Data as of ${D.labels.as_of_en} 数据截至${D.labels.as_of_zh}`;
+  $('#built').textContent = `Data pulled ${D.generated_at.replace('T', ' ').replace('Z', ' UTC')} from public APIs by the daily GitHub Actions job. Built by Helen & Claude. 每天由 GitHub Actions 自动拉取数据，不用 AI。`; };
+const pickTopic = (k, pin) => { topic = k; if (pin) pinned = true; $('#pick').value = k; drawWho(); };
+document.querySelectorAll('#radar [data-k]').forEach(b => b.addEventListener('click', () => { sortKey = b.dataset.k; document.querySelectorAll('#radar .seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawRadar(); }));
+$('#rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (tr) { pickTopic(tr.dataset.k, true); $('#who').scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'nearest' }); } });
+$('#rows').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-k]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickTopic(tr.dataset.k, true); } });
+$('#pick').addEventListener('change', e => pickTopic(e.target.value, true));
+fetch('data/wall.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  D = d; topic = D.watch[0];
+  $('#pick').innerHTML = D.radar.map(r => `<option value="${esc(r.key)}">${r.rank}. ${esc(r.en)} · ${esc(r.zh)}</option>`).join('');
+  drawTop(); drawTicker(); drawRadar(); drawWatch(); pickTopic(topic, false);
+  let wi = 0; setInterval(() => { if (pinned || reduce()) return; wi = (wi + 1) % D.watch.length; pickTopic(D.watch[wi], false); }, 8000);
+  setInterval(() => { if (reduce()) return; const trs = document.querySelectorAll('#rows tr'); trs.forEach(t => t.classList.remove('focus')); if (trs.length) trs[focusI++ % trs.length].classList.add('focus'); }, 2500);
+}).catch(err => { ['#track', '#rows', '#whobox', '#w3'].forEach(s => $(s).innerHTML = `<span class="err">Live data did not load (${esc(err.message)}). 数据没加载出来。</span>`); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Raw downloads are rebuilt every day and never committed (only the scripts are).
+raw/
+# Secrets never go to GitHub.
+.env
+# Python and Mac clutter
+__pycache__/
+*.pyc
+.DS_Store
